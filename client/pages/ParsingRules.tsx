@@ -419,7 +419,7 @@ export default function ParsingRules() {
                       onChange={(e) => setNewKeyword(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && addKeyword()}
                     />
-                    <Button onClick={addKeyword} size="sm">
+                    <Button onClick={addKeyword} size="sm" className="gradient-primary text-white">
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
