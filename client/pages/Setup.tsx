@@ -739,6 +739,14 @@ export default function Setup() {
                 >
                   Refresh Status
                 </Button>
+
+                <Button
+                  onClick={() => setActiveTab("license")}
+                  variant="outline"
+                  className="w-full mt-4"
+                >
+                  ← Back to License
+                </Button>
               </CardContent>
             </Card>
           </TabsContent>
