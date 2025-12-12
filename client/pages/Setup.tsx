@@ -177,23 +177,47 @@ export default function Setup() {
 
   // Telegram Step 3: Finish
   const handleTelegramFinish = async () => {
+    setLoading(true);
+    setError("");
+
     try {
-      const response = await fetch("/api/telegram/save-session", {
+      const channelIds = Array.from(selectedChannels);
+
+      if (channelIds.length === 0) {
+        setError("Please select at least one channel to monitor");
+        setLoading(false);
+        return;
+      }
+
+      // Add selected channels to monitoring
+      const response = await fetch("/api/telegram/add-channels", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId, channelIds }),
       });
 
-      if (!response.ok) throw new Error("Failed to save session");
+      if (!response.ok) throw new Error("Failed to add channels");
 
-      setSuccess("Telegram integration completed!");
+      setSuccess("Telegram integration completed! Redirecting...");
       // Redirect to channels
       setTimeout(() => {
         window.location.href = "/channels";
-      }, 1000);
+      }, 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save session.");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const toggleChannelSelection = (channelId: string) => {
+    const newSelected = new Set(selectedChannels);
+    if (newSelected.has(channelId)) {
+      newSelected.delete(channelId);
+    } else {
+      newSelected.add(channelId);
+    }
+    setSelectedChannels(newSelected);
   };
 
   const handleTelegramCancel = () => {
