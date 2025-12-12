@@ -704,19 +704,180 @@ export default function ParsingRules() {
           {currentStepIndex === steps.length - 1 ? (
             <Button
               onClick={saveConfig}
-              className="ml-auto gradient-primary text-white"
+              className="ml-auto gradient-primary text-white hover:shadow-lg"
             >
               <CheckCircle className="mr-2 h-4 w-4" />
               Save Rules
             </Button>
           ) : (
-            <Button onClick={goToNextStep} className="ml-auto">
+            <Button onClick={goToNextStep} className="ml-auto gradient-primary text-white hover:shadow-lg">
               Next
               <ChevronRight className="ml-2 h-4 w-4" />
             </Button>
           )}
         </div>
       </div>
+
+      {/* AI Help Modal */}
+      {showAIModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" />
+                AI Rule Helper
+              </CardTitle>
+              <CardDescription>
+                Describe your trading rule in natural language and AI will fill in the details
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Describe Your Rule</label>
+                <textarea
+                  placeholder="Example: I want to monitor channels for buy signals on gold. Look for 'BUY', 'Entry' or 'Go' keywords when the symbol is US30 or XAU/USD. Ignore messages that don't have stop loss..."
+                  value={aiDescription}
+                  onChange={(e) => setAiDescription(e.target.value)}
+                  className="w-full min-h-32 rounded-lg border border-border bg-background p-3 text-sm resize-none"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => {
+                    setShowAIModal(false);
+                    setAiDescription("");
+                  }}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleAIHelp}
+                  disabled={aiLoading || !aiDescription.trim()}
+                  className="flex-1 gradient-primary text-white"
+                >
+                  {aiLoading ? (
+                    <>
+                      <Activity className="mr-2 h-4 w-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      Auto-Fill Form
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Broker Version Modal */}
+      {showBrokerModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Broker Version</CardTitle>
+              <CardDescription>
+                What is the symbol on your broker for "{pendingSymbolForBroker}"?
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Broker Symbol</label>
+                <Input
+                  placeholder="e.g., DJI for US30, XAUUSD.vnw for XAUUSD"
+                  value={newBrokerVersion}
+                  onChange={(e) => setNewBrokerVersion(e.target.value)}
+                  onKeyPress={(e) => e.key === "Enter" && confirmSymbolWithBroker()}
+                />
+                <p className="text-xs text-muted-foreground">
+                  This helps map channel symbols to your broker's naming convention
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => {
+                    setShowBrokerModal(false);
+                    setPendingSymbolForBroker("");
+                    setNewBrokerVersion("");
+                  }}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={confirmSymbolWithBroker}
+                  className="flex-1 gradient-primary text-white"
+                  disabled={!newBrokerVersion.trim()}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Symbol
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Partial Closer Rules Modal */}
+      {showPartialCloserModal && selectedTPForCloser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Partial Closer Rules for {selectedTPForCloser}</CardTitle>
+              <CardDescription>
+                Configure what percentage to close at each take-profit level
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {partialCloserRules[selectedTPForCloser]?.map((rule, idx) => (
+                  <div key={idx} className="space-y-2">
+                    <label className="text-sm font-medium">{rule.tp}</label>
+                    <div className="flex gap-2 items-center">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={rule.closePercentage}
+                        onChange={(e) => {
+                          const newRules = [...(partialCloserRules[selectedTPForCloser] || [])];
+                          newRules[idx] = { ...rule, closePercentage: parseInt(e.target.value) || 0 };
+                          updatePartialCloserRules(selectedTPForCloser, newRules);
+                        }}
+                        className="flex-1"
+                      />
+                      <span className="text-sm text-muted-foreground">%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Alert className="bg-muted/50">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  Total: {partialCloserRules[selectedTPForCloser]?.reduce((sum, r) => sum + r.closePercentage, 0) || 0}%
+                </AlertDescription>
+              </Alert>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => {
+                    setShowPartialCloserModal(false);
+                    setSelectedTPForCloser("");
+                  }}
+                  className="flex-1 gradient-primary text-white"
+                >
+                  Done
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </Layout>
   );
 }
