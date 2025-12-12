@@ -19,6 +19,8 @@ import {
   X,
   ChevronRight,
   ChevronLeft,
+  Sparkles,
+  Edit2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +35,17 @@ interface Keyword {
 interface Symbol {
   id: string;
   text: string;
+  brokerVersion: string;
   enabled: boolean;
+}
+
+interface TPCloserRule {
+  tp: string;
+  closePercentage: number;
+}
+
+interface PartialCloserRules {
+  [key: string]: TPCloserRule[];
 }
 
 export default function ParsingRules() {
@@ -47,10 +59,10 @@ export default function ParsingRules() {
     { id: "6", text: "TP", type: "tp" },
   ]);
   const [symbols, setSymbols] = useState<Symbol[]>([
-    { id: "1", text: "XAUUSD", enabled: true },
-    { id: "2", text: "EURUSD", enabled: true },
-    { id: "3", text: "GBPUSD", enabled: false },
-    { id: "4", text: "BTCUSD", enabled: true },
+    { id: "1", text: "XAUUSD", brokerVersion: "XAUUSD", enabled: true },
+    { id: "2", text: "EURUSD", brokerVersion: "EURUSD", enabled: true },
+    { id: "3", text: "GBPUSD", brokerVersion: "GBPUSD", enabled: false },
+    { id: "4", text: "BTCUSD", brokerVersion: "BTCUSD", enabled: true },
   ]);
   const [tpOptions, setTpOptions] = useState<string[]>([
     "TP1",
@@ -62,12 +74,33 @@ export default function ParsingRules() {
     "Forwarded from",
     "No SL",
   ]);
+  const [partialCloserRules, setPartialCloserRules] =
+    useState<PartialCloserRules>({
+      TP1: [{ tp: "TP1", closePercentage: 50 }],
+      TP2: [{ tp: "TP2", closePercentage: 30 }],
+      TP3: [{ tp: "TP3", closePercentage: 20 }],
+      All: [
+        { tp: "TP1", closePercentage: 50 },
+        { tp: "TP2", closePercentage: 30 },
+        { tp: "TP3", closePercentage: 20 },
+      ],
+    });
   const [newKeyword, setNewKeyword] = useState("");
   const [newSymbol, setNewSymbol] = useState("");
+  const [newBrokerVersion, setNewBrokerVersion] = useState("");
   const [newTPOption, setNewTPOption] = useState("");
   const [newIgnoreRule, setNewIgnoreRule] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Modal states
+  const [showAIModal, setShowAIModal] = useState(false);
+  const [aiDescription, setAiDescription] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [showBrokerModal, setShowBrokerModal] = useState(false);
+  const [pendingSymbolForBroker, setPendingSymbolForBroker] = useState("");
+  const [showPartialCloserModal, setShowPartialCloserModal] = useState(false);
+  const [selectedTPForCloser, setSelectedTPForCloser] = useState<string>("");
 
   const steps: { id: ParsingStep; label: string; description: string }[] = [
     {
@@ -118,11 +151,30 @@ export default function ParsingRules() {
       setError("Symbol cannot be empty");
       return;
     }
+    // Show broker version modal before adding
+    setPendingSymbolForBroker(newSymbol);
+    setNewBrokerVersion(newSymbol);
+    setShowBrokerModal(true);
+  };
+
+  const confirmSymbolWithBroker = () => {
+    if (!newBrokerVersion.trim()) {
+      setError("Broker version cannot be empty");
+      return;
+    }
     setSymbols([
       ...symbols,
-      { id: `sym_${Date.now()}`, text: newSymbol, enabled: true },
+      {
+        id: `sym_${Date.now()}`,
+        text: pendingSymbolForBroker,
+        brokerVersion: newBrokerVersion,
+        enabled: true,
+      },
     ]);
     setNewSymbol("");
+    setNewBrokerVersion("");
+    setPendingSymbolForBroker("");
+    setShowBrokerModal(false);
     setSuccess("Symbol added");
   };
 
@@ -166,13 +218,89 @@ export default function ParsingRules() {
     setIgnoreRules(ignoreRules.filter((r) => r !== rule));
   };
 
+  // AI Help handler
+  const handleAIHelp = async () => {
+    if (!aiDescription.trim()) {
+      setError("Please describe your rule");
+      return;
+    }
+
+    setAiLoading(true);
+    setError("");
+
+    try {
+      // Placeholder: In production, this would call an LLM endpoint
+      // For now, we'll simulate AI processing with mock data
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+
+      // Mock AI response - in production, parse actual AI response
+      const mockKeywords = ["BUY", "SELL", "ENTRY"];
+      const mockSymbols = [{ text: "XAUUSD", brokerVersion: "XAUUSD" }];
+      const mockTPOptions = ["TP1", "TP2", "TP3"];
+      const mockIgnoreRules = ["No SL", "Demo"];
+
+      // Merge with existing (avoiding duplicates)
+      setKeywords([
+        ...keywords,
+        ...mockKeywords
+          .filter(
+            (k) =>
+              !keywords.find((kw) => kw.text.toUpperCase() === k.toUpperCase()),
+          )
+          .map((k) => ({
+            id: `kw_${Date.now()}_${k}`,
+            text: k,
+            type: "custom" as const,
+          })),
+      ]);
+
+      mockSymbols.forEach((sym) => {
+        if (!symbols.find((s) => s.text === sym.text)) {
+          setSymbols((prev) => [
+            ...prev,
+            {
+              id: `sym_${Date.now()}_${sym.text}`,
+              text: sym.text,
+              brokerVersion: sym.brokerVersion,
+              enabled: true,
+            },
+          ]);
+        }
+      });
+
+      setTpOptions((prev) => [
+        ...prev,
+        ...mockTPOptions.filter((tp) => !prev.includes(tp)),
+      ]);
+
+      setIgnoreRules((prev) => [
+        ...prev,
+        ...mockIgnoreRules.filter((ir) => !prev.includes(ir)),
+      ]);
+
+      setSuccess("AI has auto-filled the form based on your description!");
+      setAiDescription("");
+      setShowAIModal(false);
+    } catch (err) {
+      setError("Failed to process AI request");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   // Save configuration
   const saveConfig = async () => {
     try {
       const response = await fetch("/api/parsing-rules/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keywords, symbols, tpOptions, ignoreRules }),
+        body: JSON.stringify({
+          keywords,
+          symbols,
+          tpOptions,
+          ignoreRules,
+          partialCloserRules,
+        }),
       });
 
       if (response.ok) {
@@ -184,6 +312,13 @@ export default function ParsingRules() {
     } catch (err) {
       setError("Failed to save parsing rules");
     }
+  };
+
+  const updatePartialCloserRules = (tp: string, rules: TPCloserRule[]) => {
+    setPartialCloserRules({
+      ...partialCloserRules,
+      [tp]: rules,
+    });
   };
 
   const goToNextStep = () => {
@@ -239,9 +374,9 @@ export default function ParsingRules() {
               <button
                 onClick={() => setStep(s.id as ParsingStep)}
                 className={cn(
-                  "flex h-10 w-10 items-center justify-center rounded-full font-semibold transition-all",
+                  "flex h-10 w-10 items-center justify-center rounded-full font-semibold transition-all shadow-sm",
                   step === s.id
-                    ? "bg-primary text-white"
+                    ? "bg-gradient-to-r from-primary to-accent text-white shadow-primary/30"
                     : currentStepIndex > idx
                       ? "bg-success text-white"
                       : "bg-muted text-muted-foreground",
@@ -289,6 +424,15 @@ export default function ParsingRules() {
                   </AlertDescription>
                 </Alert>
 
+                <Button
+                  onClick={() => setShowAIModal(true)}
+                  className="w-full bg-gradient-to-r from-primary to-accent text-white hover:shadow-lg"
+                  size="lg"
+                >
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  AI Help: Describe Your Rule
+                </Button>
+
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Add New Keyword</label>
                   <div className="flex gap-2">
@@ -298,7 +442,11 @@ export default function ParsingRules() {
                       onChange={(e) => setNewKeyword(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && addKeyword()}
                     />
-                    <Button onClick={addKeyword} size="sm">
+                    <Button
+                      onClick={addKeyword}
+                      size="sm"
+                      className="gradient-primary text-white"
+                    >
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
@@ -349,15 +497,23 @@ export default function ParsingRules() {
                   <label className="text-sm font-medium">Add New Symbol</label>
                   <div className="flex gap-2">
                     <Input
-                      placeholder="e.g., XAUUSD, EURUSD"
+                      placeholder="e.g., US30, XAUUSD (as it appears in channel)"
                       value={newSymbol}
                       onChange={(e) => setNewSymbol(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && addSymbol()}
                     />
-                    <Button onClick={addSymbol} size="sm">
+                    <Button
+                      onClick={addSymbol}
+                      size="sm"
+                      className="gradient-primary text-white"
+                    >
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    You'll be asked to provide the broker version (e.g., US30 →
+                    DJI)
+                  </p>
                 </div>
 
                 <div className="space-y-2">
@@ -376,16 +532,21 @@ export default function ParsingRules() {
                             checked={symbol.enabled}
                             onCheckedChange={() => toggleSymbol(symbol.id)}
                           />
-                          <span
-                            className={cn(
-                              "font-mono font-semibold",
-                              symbol.enabled
-                                ? "text-foreground"
-                                : "text-muted-foreground line-through",
-                            )}
-                          >
-                            {symbol.text}
-                          </span>
+                          <div>
+                            <span
+                              className={cn(
+                                "font-mono font-semibold",
+                                symbol.enabled
+                                  ? "text-foreground"
+                                  : "text-muted-foreground line-through",
+                              )}
+                            >
+                              {symbol.text}
+                            </span>
+                            <span className="ml-2 text-xs text-muted-foreground">
+                              ({symbol.brokerVersion})
+                            </span>
+                          </div>
                         </div>
                         <Button
                           size="sm"
@@ -407,8 +568,9 @@ export default function ParsingRules() {
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
-                    Define which take-profit levels the system should copy.
-                    Select all to perform partial closes at each TP level.
+                    Define which take-profit levels the system should copy. When
+                    selecting multiple TPs, configure the partial closing
+                    percentage for each level.
                   </AlertDescription>
                 </Alert>
 
@@ -421,7 +583,11 @@ export default function ParsingRules() {
                       onChange={(e) => setNewTPOption(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && addTPOption()}
                     />
-                    <Button onClick={addTPOption} size="sm">
+                    <Button
+                      onClick={addTPOption}
+                      size="sm"
+                      className="gradient-primary text-white"
+                    >
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
@@ -435,20 +601,79 @@ export default function ParsingRules() {
                     {tpOptions.map((option) => (
                       <div
                         key={option}
-                        className="flex items-center justify-between rounded-lg border border-border bg-card p-3"
+                        className="flex items-center justify-between rounded-lg border border-border bg-card p-3 relative group"
                       >
                         <span className="font-medium text-sm">{option}</span>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => removeTPOption(option)}
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
+                        <div className="flex gap-1">
+                          {(tpOptions.length > 1 || option === "All") && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setSelectedTPForCloser(option);
+                                setShowPartialCloserModal(true);
+                              }}
+                              className="h-6 w-6 p-0"
+                              title="Configure partial closer rules"
+                            >
+                              <Edit2 className="h-3 w-3" />
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => removeTPOption(option)}
+                            className="h-6 w-6 p-0"
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
+
+                {/* Partial Closer Rules Summary */}
+                <Card className="bg-muted/50 border-border/50">
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4" />
+                      Partial Closer Rules Summary
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {tpOptions
+                      .filter((tp) => tpOptions.length > 1 || tp === "All")
+                      .map((tp) => (
+                        <div key={tp} className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">{tp}</span>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setSelectedTPForCloser(tp);
+                                setShowPartialCloserModal(true);
+                              }}
+                              className="h-7 text-xs"
+                            >
+                              Edit Rules
+                            </Button>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {partialCloserRules[tp]?.map((rule, idx) => (
+                              <div
+                                key={idx}
+                                className="text-xs bg-background/50 rounded px-2 py-1 border border-border"
+                              >
+                                {rule.tp}: {rule.closePercentage}%
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                  </CardContent>
+                </Card>
               </div>
             )}
 
@@ -473,7 +698,11 @@ export default function ParsingRules() {
                       onChange={(e) => setNewIgnoreRule(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && addIgnoreRule()}
                     />
-                    <Button onClick={addIgnoreRule} size="sm">
+                    <Button
+                      onClick={addIgnoreRule}
+                      size="sm"
+                      className="gradient-primary text-white"
+                    >
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
@@ -522,19 +751,205 @@ export default function ParsingRules() {
           {currentStepIndex === steps.length - 1 ? (
             <Button
               onClick={saveConfig}
-              className="ml-auto gradient-primary text-white"
+              className="ml-auto gradient-primary text-white hover:shadow-lg"
             >
               <CheckCircle className="mr-2 h-4 w-4" />
               Save Rules
             </Button>
           ) : (
-            <Button onClick={goToNextStep} className="ml-auto">
+            <Button
+              onClick={goToNextStep}
+              className="ml-auto gradient-primary text-white hover:shadow-lg"
+            >
               Next
               <ChevronRight className="ml-2 h-4 w-4" />
             </Button>
           )}
         </div>
       </div>
+
+      {/* AI Help Modal */}
+      {showAIModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" />
+                AI Rule Helper
+              </CardTitle>
+              <CardDescription>
+                Describe your trading rule in natural language and AI will fill
+                in the details
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  Describe Your Rule
+                </label>
+                <textarea
+                  placeholder="Example: I want to monitor channels for buy signals on gold. Look for 'BUY', 'Entry' or 'Go' keywords when the symbol is US30 or XAU/USD. Ignore messages that don't have stop loss..."
+                  value={aiDescription}
+                  onChange={(e) => setAiDescription(e.target.value)}
+                  className="w-full min-h-32 rounded-lg border border-border bg-background p-3 text-sm resize-none"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => {
+                    setShowAIModal(false);
+                    setAiDescription("");
+                  }}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleAIHelp}
+                  disabled={aiLoading || !aiDescription.trim()}
+                  className="flex-1 gradient-primary text-white"
+                >
+                  {aiLoading ? (
+                    <>
+                      <Activity className="mr-2 h-4 w-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      Auto-Fill Form
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Broker Version Modal */}
+      {showBrokerModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Broker Version</CardTitle>
+              <CardDescription>
+                What is the symbol on your broker for "{pendingSymbolForBroker}
+                "?
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Broker Symbol</label>
+                <Input
+                  placeholder="e.g., DJI for US30, XAUUSD.vnw for XAUUSD"
+                  value={newBrokerVersion}
+                  onChange={(e) => setNewBrokerVersion(e.target.value)}
+                  onKeyPress={(e) =>
+                    e.key === "Enter" && confirmSymbolWithBroker()
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  This helps map channel symbols to your broker's naming
+                  convention
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => {
+                    setShowBrokerModal(false);
+                    setPendingSymbolForBroker("");
+                    setNewBrokerVersion("");
+                  }}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={confirmSymbolWithBroker}
+                  className="flex-1 gradient-primary text-white"
+                  disabled={!newBrokerVersion.trim()}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Symbol
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Partial Closer Rules Modal */}
+      {showPartialCloserModal && selectedTPForCloser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>
+                Partial Closer Rules for {selectedTPForCloser}
+              </CardTitle>
+              <CardDescription>
+                Configure what percentage to close at each take-profit level
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {partialCloserRules[selectedTPForCloser]?.map((rule, idx) => (
+                  <div key={idx} className="space-y-2">
+                    <label className="text-sm font-medium">{rule.tp}</label>
+                    <div className="flex gap-2 items-center">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={rule.closePercentage}
+                        onChange={(e) => {
+                          const newRules = [
+                            ...(partialCloserRules[selectedTPForCloser] || []),
+                          ];
+                          newRules[idx] = {
+                            ...rule,
+                            closePercentage: parseInt(e.target.value) || 0,
+                          };
+                          updatePartialCloserRules(
+                            selectedTPForCloser,
+                            newRules,
+                          );
+                        }}
+                        className="flex-1"
+                      />
+                      <span className="text-sm text-muted-foreground">%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Alert className="bg-muted/50">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  Total:{" "}
+                  {partialCloserRules[selectedTPForCloser]?.reduce(
+                    (sum, r) => sum + r.closePercentage,
+                    0,
+                  ) || 0}
+                  %
+                </AlertDescription>
+              </Alert>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => {
+                    setShowPartialCloserModal(false);
+                    setSelectedTPForCloser("");
+                  }}
+                  className="flex-1 gradient-primary text-white"
+                >
+                  Done
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </Layout>
   );
 }

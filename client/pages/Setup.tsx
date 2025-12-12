@@ -29,6 +29,14 @@ import { cn } from "@/lib/utils";
 
 type TelegramStep = "phone" | "otp" | "review";
 
+interface TelegramChannel {
+  id: string;
+  name: string;
+  type: "channel" | "group";
+  isActive: boolean;
+  signalCount: number;
+}
+
 interface LicenseInfo {
   key: string;
   status: "verified" | "expired" | "invalid" | "pending";
@@ -55,6 +63,10 @@ export default function Setup() {
   const [success, setSuccess] = useState("");
   const [sessionId, setSessionId] = useState("");
   const [copied, setCopied] = useState(false);
+  const [channels, setChannels] = useState<TelegramChannel[]>([]);
+  const [selectedChannels, setSelectedChannels] = useState<Set<string>>(
+    new Set(),
+  );
 
   const [licenseInfo] = useState<LicenseInfo>({
     key: "SB-PROD-2024-ABC123XYZ789",
@@ -145,7 +157,18 @@ export default function Setup() {
 
       if (!response.ok) throw new Error("Invalid OTP. Please try again.");
 
-      setSuccess("Authentication successful!");
+      setSuccess("Authentication successful! Fetching your channels...");
+
+      // Fetch channels after successful OTP verification
+      const channelsResponse = await fetch(
+        `/api/telegram/channels?sessionId=${sessionId}`,
+      );
+
+      if (channelsResponse.ok) {
+        const channelsData = await channelsResponse.json();
+        setChannels(channelsData);
+      }
+
       setTelegramStep("review");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to verify OTP.");
@@ -156,23 +179,47 @@ export default function Setup() {
 
   // Telegram Step 3: Finish
   const handleTelegramFinish = async () => {
+    setLoading(true);
+    setError("");
+
     try {
-      const response = await fetch("/api/telegram/save-session", {
+      const channelIds = Array.from(selectedChannels);
+
+      if (channelIds.length === 0) {
+        setError("Please select at least one channel to monitor");
+        setLoading(false);
+        return;
+      }
+
+      // Add selected channels to monitoring
+      const response = await fetch("/api/telegram/add-channels", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId, channelIds }),
       });
 
-      if (!response.ok) throw new Error("Failed to save session");
+      if (!response.ok) throw new Error("Failed to add channels");
 
-      setSuccess("Telegram integration completed!");
+      setSuccess("Telegram integration completed! Redirecting...");
       // Redirect to channels
       setTimeout(() => {
         window.location.href = "/channels";
-      }, 1000);
+      }, 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save session.");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const toggleChannelSelection = (channelId: string) => {
+    const newSelected = new Set(selectedChannels);
+    if (newSelected.has(channelId)) {
+      newSelected.delete(channelId);
+    } else {
+      newSelected.add(channelId);
+    }
+    setSelectedChannels(newSelected);
   };
 
   const handleTelegramCancel = () => {
@@ -363,6 +410,13 @@ export default function Setup() {
                     operate.
                   </AlertDescription>
                 </Alert>
+
+                <Button
+                  onClick={() => setActiveTab("telegram")}
+                  className="w-full gradient-primary text-white mt-6"
+                >
+                  Next: Telegram Connection →
+                </Button>
               </CardContent>
             </Card>
           </TabsContent>
@@ -472,24 +526,25 @@ export default function Setup() {
               </Card>
             )}
 
-            {/* Step 3: Review */}
+            {/* Step 3: Review and Select Channels */}
             {telegramStep === "review" && (
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <CheckCircle className="h-5 w-5 text-success" />
-                    Review Connection
+                    Select Channels to Monitor
                   </CardTitle>
                   <CardDescription>
-                    Your Telegram account has been successfully verified.
+                    Your Telegram account has been verified. Select the channels
+                    and groups you want to monitor.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <Alert className="border-success bg-success/10">
                     <CheckCircle className="h-4 w-4 text-success" />
                     <AlertDescription className="text-success">
-                      Telegram authentication successful! Click "Finish" to
-                      proceed to channel selection.
+                      Telegram authentication successful! Select your channels
+                      below.
                     </AlertDescription>
                   </Alert>
 
@@ -500,26 +555,80 @@ export default function Setup() {
                     </p>
                   </div>
 
-                  <div className="flex gap-3">
+                  <div className="space-y-4">
+                    <p className="text-sm font-medium">
+                      Available Channels & Groups ({channels.length})
+                    </p>
+                    {channels.length === 0 ? (
+                      <p className="text-sm text-muted-foreground py-4 text-center">
+                        No channels found
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-64 overflow-y-auto border border-border rounded-lg p-4">
+                        {channels.map((channel) => (
+                          <label
+                            key={channel.id}
+                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted cursor-pointer transition-colors"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedChannels.has(channel.id)}
+                              onChange={() =>
+                                toggleChannelSelection(channel.id)
+                              }
+                              className="w-4 h-4 rounded border-border cursor-pointer"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">
+                                {channel.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {channel.type === "channel"
+                                  ? "Channel"
+                                  : "Group"}
+                              </p>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    {selectedChannels.size > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        {selectedChannels.size} channel
+                        {selectedChannels.size !== 1 ? "s" : ""} selected
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    <div className="flex gap-3">
+                      <Button
+                        onClick={handleTelegramFinish}
+                        disabled={loading || selectedChannels.size === 0}
+                        className="flex-1 gradient-primary text-white"
+                      >
+                        {loading ? (
+                          <LoadingSpinner />
+                        ) : (
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                        )}
+                        {loading ? "Saving..." : "Finish"}
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        onClick={handleTelegramCancel}
+                        disabled={loading}
+                        className="flex-1"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                     <Button
-                      onClick={handleTelegramFinish}
-                      disabled={loading}
-                      className="flex-1 gradient-primary text-white"
+                      onClick={() => setActiveTab("status")}
+                      variant="outline"
+                      className="w-full"
                     >
-                      {loading ? (
-                        <LoadingSpinner />
-                      ) : (
-                        <CheckCircle className="mr-2 h-4 w-4" />
-                      )}
-                      Finish
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      onClick={handleTelegramCancel}
-                      disabled={loading}
-                      className="flex-1"
-                    >
-                      Cancel
+                      Next: Application Status →
                     </Button>
                   </div>
                 </CardContent>
@@ -638,6 +747,14 @@ export default function Setup() {
                   className="w-full"
                 >
                   Refresh Status
+                </Button>
+
+                <Button
+                  onClick={() => setActiveTab("license")}
+                  variant="outline"
+                  className="w-full mt-4"
+                >
+                  ← Back to License
                 </Button>
               </CardContent>
             </Card>
