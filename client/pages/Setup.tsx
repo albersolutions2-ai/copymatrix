@@ -408,6 +408,13 @@ export default function Setup() {
                     operate.
                   </AlertDescription>
                 </Alert>
+
+                <Button
+                  onClick={() => setActiveTab("telegram")}
+                  className="w-full gradient-primary text-white mt-6"
+                >
+                  Next: Telegram Connection →
+                </Button>
               </CardContent>
             </Card>
           </TabsContent>
