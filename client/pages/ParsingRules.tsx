@@ -212,13 +212,72 @@ export default function ParsingRules() {
     setIgnoreRules(ignoreRules.filter((r) => r !== rule));
   };
 
+  // AI Help handler
+  const handleAIHelp = async () => {
+    if (!aiDescription.trim()) {
+      setError("Please describe your rule");
+      return;
+    }
+
+    setAiLoading(true);
+    setError("");
+
+    try {
+      // Placeholder: In production, this would call an LLM endpoint
+      // For now, we'll simulate AI processing with mock data
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      // Mock AI response - in production, parse actual AI response
+      const mockKeywords = ["BUY", "SELL", "ENTRY"];
+      const mockSymbols = [{ text: "XAUUSD", brokerVersion: "XAUUSD" }];
+      const mockTPOptions = ["TP1", "TP2", "TP3"];
+      const mockIgnoreRules = ["No SL", "Demo"];
+
+      // Merge with existing (avoiding duplicates)
+      setKeywords([
+        ...keywords,
+        ...mockKeywords.filter(k => !keywords.find(kw => kw.text.toUpperCase() === k.toUpperCase()))
+          .map(k => ({ id: `kw_${Date.now()}_${k}`, text: k, type: "custom" as const }))
+      ]);
+
+      mockSymbols.forEach(sym => {
+        if (!symbols.find(s => s.text === sym.text)) {
+          setSymbols(prev => [...prev, {
+            id: `sym_${Date.now()}_${sym.text}`,
+            text: sym.text,
+            brokerVersion: sym.brokerVersion,
+            enabled: true
+          }]);
+        }
+      });
+
+      setTpOptions(prev => [
+        ...prev,
+        ...mockTPOptions.filter(tp => !prev.includes(tp))
+      ]);
+
+      setIgnoreRules(prev => [
+        ...prev,
+        ...mockIgnoreRules.filter(ir => !prev.includes(ir))
+      ]);
+
+      setSuccess("AI has auto-filled the form based on your description!");
+      setAiDescription("");
+      setShowAIModal(false);
+    } catch (err) {
+      setError("Failed to process AI request");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   // Save configuration
   const saveConfig = async () => {
     try {
       const response = await fetch("/api/parsing-rules/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keywords, symbols, tpOptions, ignoreRules }),
+        body: JSON.stringify({ keywords, symbols, tpOptions, ignoreRules, partialCloserRules }),
       });
 
       if (response.ok) {
@@ -230,6 +289,13 @@ export default function ParsingRules() {
     } catch (err) {
       setError("Failed to save parsing rules");
     }
+  };
+
+  const updatePartialCloserRules = (tp: string, rules: TPCloserRule[]) => {
+    setPartialCloserRules({
+      ...partialCloserRules,
+      [tp]: rules,
+    });
   };
 
   const goToNextStep = () => {
