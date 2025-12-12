@@ -655,7 +655,7 @@ export default function ParsingRules() {
                       onChange={(e) => setNewIgnoreRule(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && addIgnoreRule()}
                     />
-                    <Button onClick={addIgnoreRule} size="sm">
+                    <Button onClick={addIgnoreRule} size="sm" className="gradient-primary text-white">
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
