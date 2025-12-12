@@ -155,7 +155,18 @@ export default function Setup() {
 
       if (!response.ok) throw new Error("Invalid OTP. Please try again.");
 
-      setSuccess("Authentication successful!");
+      setSuccess("Authentication successful! Fetching your channels...");
+
+      // Fetch channels after successful OTP verification
+      const channelsResponse = await fetch(
+        `/api/telegram/channels?sessionId=${sessionId}`
+      );
+
+      if (channelsResponse.ok) {
+        const channelsData = await channelsResponse.json();
+        setChannels(channelsData);
+      }
+
       setTelegramStep("review");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to verify OTP.");
