@@ -25,9 +25,37 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    // Check localStorage for saved preference
+    const saved = localStorage.getItem("darkMode");
+    if (saved !== null) return JSON.parse(saved);
+    // Check system preference
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+  const [notifications, setNotifications] = useState(3);
   const location = useLocation();
 
   const isActive = (path: string) => location.pathname === path;
+
+  // Apply dark mode to document
+  useEffect(() => {
+    localStorage.setItem("darkMode", JSON.stringify(darkMode));
+    if (darkMode) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [darkMode]);
+
+  const toggleDarkMode = () => {
+    setDarkMode(!darkMode);
+  };
+
+  const handleLogout = () => {
+    // TODO: Implement actual logout with API call
+    console.log("Logging out...");
+    // window.location.href = "/login";
+  };
 
   const navItems = [
     {
