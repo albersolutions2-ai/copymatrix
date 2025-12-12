@@ -37,7 +37,12 @@ export default function Index() {
     licenseKey: "SB-PROD-2024-ABC123XYZ789",
     package: {
       maxChannels: 30,
-      features: ["Telegram Monitoring", "MT5 Integration", "Email Support", "30 Channels Max"],
+      features: [
+        "Telegram Monitoring",
+        "MT5 Integration",
+        "Email Support",
+        "30 Channels Max",
+      ],
     },
   };
 
@@ -154,7 +159,9 @@ export default function Index() {
           {/* Broker Integration Cards */}
           <div className="space-y-4">
             <div>
-              <h3 className="text-lg font-semibold mb-2">Broker Integrations</h3>
+              <h3 className="text-lg font-semibold mb-2">
+                Broker Integrations
+              </h3>
               <p className="text-sm text-muted-foreground">
                 Download EA or connect via API
               </p>
@@ -257,7 +264,9 @@ export default function Index() {
 
               {/* Expiration Date */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">License Expiration</label>
+                <label className="text-sm font-medium">
+                  License Expiration
+                </label>
                 <div className="rounded-lg border border-border bg-muted px-3 py-2">
                   <p className="text-sm font-semibold">
                     {new Date(user.validity).toLocaleDateString("en-US", {
@@ -268,8 +277,9 @@ export default function Index() {
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
                     {Math.ceil(
-                      (new Date(user.validity).getTime() - new Date().getTime()) /
-                        (1000 * 60 * 60 * 24)
+                      (new Date(user.validity).getTime() -
+                        new Date().getTime()) /
+                        (1000 * 60 * 60 * 24),
                     )}{" "}
                     days remaining
                   </p>
@@ -456,11 +466,7 @@ export default function Index() {
               Complete Setup Wizard
             </Button>
           </Link>
-          <Button
-            variant="outline"
-            className="w-full h-12"
-            size="lg"
-          >
+          <Button variant="outline" className="w-full h-12" size="lg">
             Browse Marketplace
             <ExternalLink className="ml-2 h-5 w-5" />
           </Button>

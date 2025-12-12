@@ -180,11 +180,7 @@ export function Layout({ children }: LayoutProps) {
             {/* Right side actions */}
             <div className="flex items-center gap-2">
               {/* Notifications */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative"
-              >
+              <Button variant="ghost" size="icon" className="relative">
                 <Bell className="h-5 w-5" />
                 {notifications > 0 && (
                   <span className="absolute top-0 right-0 inline-flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-white">

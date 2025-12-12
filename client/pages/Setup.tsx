@@ -64,7 +64,9 @@ export default function Setup() {
   const [sessionId, setSessionId] = useState("");
   const [copied, setCopied] = useState(false);
   const [channels, setChannels] = useState<TelegramChannel[]>([]);
-  const [selectedChannels, setSelectedChannels] = useState<Set<string>>(new Set());
+  const [selectedChannels, setSelectedChannels] = useState<Set<string>>(
+    new Set(),
+  );
 
   const [licenseInfo] = useState<LicenseInfo>({
     key: "SB-PROD-2024-ABC123XYZ789",
@@ -159,7 +161,7 @@ export default function Setup() {
 
       // Fetch channels after successful OTP verification
       const channelsResponse = await fetch(
-        `/api/telegram/channels?sessionId=${sessionId}`
+        `/api/telegram/channels?sessionId=${sessionId}`,
       );
 
       if (channelsResponse.ok) {
@@ -533,14 +535,16 @@ export default function Setup() {
                     Select Channels to Monitor
                   </CardTitle>
                   <CardDescription>
-                    Your Telegram account has been verified. Select the channels and groups you want to monitor.
+                    Your Telegram account has been verified. Select the channels
+                    and groups you want to monitor.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <Alert className="border-success bg-success/10">
                     <CheckCircle className="h-4 w-4 text-success" />
                     <AlertDescription className="text-success">
-                      Telegram authentication successful! Select your channels below.
+                      Telegram authentication successful! Select your channels
+                      below.
                     </AlertDescription>
                   </Alert>
 
@@ -569,7 +573,9 @@ export default function Setup() {
                             <input
                               type="checkbox"
                               checked={selectedChannels.has(channel.id)}
-                              onChange={() => toggleChannelSelection(channel.id)}
+                              onChange={() =>
+                                toggleChannelSelection(channel.id)
+                              }
                               className="w-4 h-4 rounded border-border cursor-pointer"
                             />
                             <div className="flex-1 min-w-0">
@@ -577,7 +583,9 @@ export default function Setup() {
                                 {channel.name}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                {channel.type === "channel" ? "Channel" : "Group"}
+                                {channel.type === "channel"
+                                  ? "Channel"
+                                  : "Group"}
                               </p>
                             </div>
                           </label>
@@ -586,7 +594,8 @@ export default function Setup() {
                     )}
                     {selectedChannels.size > 0 && (
                       <p className="text-xs text-muted-foreground">
-                        {selectedChannels.size} channel{selectedChannels.size !== 1 ? "s" : ""} selected
+                        {selectedChannels.size} channel
+                        {selectedChannels.size !== 1 ? "s" : ""} selected
                       </p>
                     )}
                   </div>
