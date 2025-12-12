@@ -35,7 +35,17 @@ interface Keyword {
 interface Symbol {
   id: string;
   text: string;
+  brokerVersion: string;
   enabled: boolean;
+}
+
+interface TPCloserRule {
+  tp: string;
+  closePercentage: number;
+}
+
+interface PartialCloserRules {
+  [key: string]: TPCloserRule[];
 }
 
 export default function ParsingRules() {
