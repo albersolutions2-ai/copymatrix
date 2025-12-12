@@ -150,11 +150,25 @@ export default function ParsingRules() {
       setError("Symbol cannot be empty");
       return;
     }
+    // Show broker version modal before adding
+    setPendingSymbolForBroker(newSymbol);
+    setNewBrokerVersion(newSymbol);
+    setShowBrokerModal(true);
+  };
+
+  const confirmSymbolWithBroker = () => {
+    if (!newBrokerVersion.trim()) {
+      setError("Broker version cannot be empty");
+      return;
+    }
     setSymbols([
       ...symbols,
-      { id: `sym_${Date.now()}`, text: newSymbol, enabled: true },
+      { id: `sym_${Date.now()}`, text: pendingSymbolForBroker, brokerVersion: newBrokerVersion, enabled: true },
     ]);
     setNewSymbol("");
+    setNewBrokerVersion("");
+    setPendingSymbolForBroker("");
+    setShowBrokerModal(false);
     setSuccess("Symbol added");
   };
 
