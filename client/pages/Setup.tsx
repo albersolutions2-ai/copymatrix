@@ -517,24 +517,23 @@ export default function Setup() {
               </Card>
             )}
 
-            {/* Step 3: Review */}
+            {/* Step 3: Review and Select Channels */}
             {telegramStep === "review" && (
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <CheckCircle className="h-5 w-5 text-success" />
-                    Review Connection
+                    Select Channels to Monitor
                   </CardTitle>
                   <CardDescription>
-                    Your Telegram account has been successfully verified.
+                    Your Telegram account has been verified. Select the channels and groups you want to monitor.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <Alert className="border-success bg-success/10">
                     <CheckCircle className="h-4 w-4 text-success" />
                     <AlertDescription className="text-success">
-                      Telegram authentication successful! Click "Finish" to
-                      proceed to channel selection.
+                      Telegram authentication successful! Select your channels below.
                     </AlertDescription>
                   </Alert>
 
@@ -545,10 +544,50 @@ export default function Setup() {
                     </p>
                   </div>
 
+                  <div className="space-y-4">
+                    <p className="text-sm font-medium">
+                      Available Channels & Groups ({channels.length})
+                    </p>
+                    {channels.length === 0 ? (
+                      <p className="text-sm text-muted-foreground py-4 text-center">
+                        No channels found
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-64 overflow-y-auto border border-border rounded-lg p-4">
+                        {channels.map((channel) => (
+                          <label
+                            key={channel.id}
+                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted cursor-pointer transition-colors"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedChannels.has(channel.id)}
+                              onChange={() => toggleChannelSelection(channel.id)}
+                              className="w-4 h-4 rounded border-border cursor-pointer"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">
+                                {channel.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {channel.type === "channel" ? "Channel" : "Group"}
+                              </p>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    {selectedChannels.size > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        {selectedChannels.size} channel{selectedChannels.size !== 1 ? "s" : ""} selected
+                      </p>
+                    )}
+                  </div>
+
                   <div className="flex gap-3">
                     <Button
                       onClick={handleTelegramFinish}
-                      disabled={loading}
+                      disabled={loading || selectedChannels.size === 0}
                       className="flex-1 gradient-primary text-white"
                     >
                       {loading ? (
@@ -556,7 +595,7 @@ export default function Setup() {
                       ) : (
                         <CheckCircle className="mr-2 h-4 w-4" />
                       )}
-                      Finish
+                      {loading ? "Saving..." : "Finish"}
                     </Button>
                     <Button
                       variant="destructive"
