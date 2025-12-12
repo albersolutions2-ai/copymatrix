@@ -59,10 +59,10 @@ export default function ParsingRules() {
     { id: "6", text: "TP", type: "tp" },
   ]);
   const [symbols, setSymbols] = useState<Symbol[]>([
-    { id: "1", text: "XAUUSD", enabled: true },
-    { id: "2", text: "EURUSD", enabled: true },
-    { id: "3", text: "GBPUSD", enabled: false },
-    { id: "4", text: "BTCUSD", enabled: true },
+    { id: "1", text: "XAUUSD", brokerVersion: "XAUUSD", enabled: true },
+    { id: "2", text: "EURUSD", brokerVersion: "EURUSD", enabled: true },
+    { id: "3", text: "GBPUSD", brokerVersion: "GBPUSD", enabled: false },
+    { id: "4", text: "BTCUSD", brokerVersion: "BTCUSD", enabled: true },
   ]);
   const [tpOptions, setTpOptions] = useState<string[]>([
     "TP1",
@@ -74,12 +74,32 @@ export default function ParsingRules() {
     "Forwarded from",
     "No SL",
   ]);
+  const [partialCloserRules, setPartialCloserRules] = useState<PartialCloserRules>({
+    "TP1": [{ tp: "TP1", closePercentage: 50 }],
+    "TP2": [{ tp: "TP2", closePercentage: 30 }],
+    "TP3": [{ tp: "TP3", closePercentage: 20 }],
+    "All": [
+      { tp: "TP1", closePercentage: 50 },
+      { tp: "TP2", closePercentage: 30 },
+      { tp: "TP3", closePercentage: 20 },
+    ],
+  });
   const [newKeyword, setNewKeyword] = useState("");
   const [newSymbol, setNewSymbol] = useState("");
+  const [newBrokerVersion, setNewBrokerVersion] = useState("");
   const [newTPOption, setNewTPOption] = useState("");
   const [newIgnoreRule, setNewIgnoreRule] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Modal states
+  const [showAIModal, setShowAIModal] = useState(false);
+  const [aiDescription, setAiDescription] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [showBrokerModal, setShowBrokerModal] = useState(false);
+  const [pendingSymbolForBroker, setPendingSymbolForBroker] = useState("");
+  const [showPartialCloserModal, setShowPartialCloserModal] = useState(false);
+  const [selectedTPForCloser, setSelectedTPForCloser] = useState<string>("");
 
   const steps: { id: ParsingStep; label: string; description: string }[] = [
     {
