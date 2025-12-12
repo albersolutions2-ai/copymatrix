@@ -591,26 +591,35 @@ export default function Setup() {
                     )}
                   </div>
 
-                  <div className="flex gap-3">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex gap-3">
+                      <Button
+                        onClick={handleTelegramFinish}
+                        disabled={loading || selectedChannels.size === 0}
+                        className="flex-1 gradient-primary text-white"
+                      >
+                        {loading ? (
+                          <LoadingSpinner />
+                        ) : (
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                        )}
+                        {loading ? "Saving..." : "Finish"}
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        onClick={handleTelegramCancel}
+                        disabled={loading}
+                        className="flex-1"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                     <Button
-                      onClick={handleTelegramFinish}
-                      disabled={loading || selectedChannels.size === 0}
-                      className="flex-1 gradient-primary text-white"
+                      onClick={() => setActiveTab("status")}
+                      variant="outline"
+                      className="w-full"
                     >
-                      {loading ? (
-                        <LoadingSpinner />
-                      ) : (
-                        <CheckCircle className="mr-2 h-4 w-4" />
-                      )}
-                      {loading ? "Saving..." : "Finish"}
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      onClick={handleTelegramCancel}
-                      disabled={loading}
-                      className="flex-1"
-                    >
-                      Cancel
+                      Next: Application Status →
                     </Button>
                   </div>
                 </CardContent>
