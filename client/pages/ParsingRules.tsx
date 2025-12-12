@@ -351,9 +351,9 @@ export default function ParsingRules() {
               <button
                 onClick={() => setStep(s.id as ParsingStep)}
                 className={cn(
-                  "flex h-10 w-10 items-center justify-center rounded-full font-semibold transition-all",
+                  "flex h-10 w-10 items-center justify-center rounded-full font-semibold transition-all shadow-sm",
                   step === s.id
-                    ? "bg-primary text-white"
+                    ? "bg-gradient-to-r from-primary to-accent text-white shadow-primary/30"
                     : currentStepIndex > idx
                       ? "bg-success text-white"
                       : "bg-muted text-muted-foreground",
