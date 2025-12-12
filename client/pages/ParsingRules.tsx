@@ -401,6 +401,15 @@ export default function ParsingRules() {
                   </AlertDescription>
                 </Alert>
 
+                <Button
+                  onClick={() => setShowAIModal(true)}
+                  className="w-full bg-gradient-to-r from-primary to-accent text-white hover:shadow-lg"
+                  size="lg"
+                >
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  AI Help: Describe Your Rule
+                </Button>
+
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Add New Keyword</label>
                   <div className="flex gap-2">
