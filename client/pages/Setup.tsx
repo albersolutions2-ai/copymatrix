@@ -63,6 +63,8 @@ export default function Setup() {
   const [success, setSuccess] = useState("");
   const [sessionId, setSessionId] = useState("");
   const [copied, setCopied] = useState(false);
+  const [channels, setChannels] = useState<TelegramChannel[]>([]);
+  const [selectedChannels, setSelectedChannels] = useState<Set<string>>(new Set());
 
   const [licenseInfo] = useState<LicenseInfo>({
     key: "SB-PROD-2024-ABC123XYZ789",
