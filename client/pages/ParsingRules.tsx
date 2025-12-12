@@ -536,8 +536,7 @@ export default function ParsingRules() {
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
-                    Define which take-profit levels the system should copy.
-                    Select all to perform partial closes at each TP level.
+                    Define which take-profit levels the system should copy. When selecting multiple TPs, configure the partial closing percentage for each level.
                   </AlertDescription>
                 </Alert>
 
@@ -550,7 +549,7 @@ export default function ParsingRules() {
                       onChange={(e) => setNewTPOption(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && addTPOption()}
                     />
-                    <Button onClick={addTPOption} size="sm">
+                    <Button onClick={addTPOption} size="sm" className="gradient-primary text-white">
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
@@ -564,20 +563,74 @@ export default function ParsingRules() {
                     {tpOptions.map((option) => (
                       <div
                         key={option}
-                        className="flex items-center justify-between rounded-lg border border-border bg-card p-3"
+                        className="flex items-center justify-between rounded-lg border border-border bg-card p-3 relative group"
                       >
                         <span className="font-medium text-sm">{option}</span>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => removeTPOption(option)}
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
+                        <div className="flex gap-1">
+                          {(tpOptions.length > 1 || option === "All") && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setSelectedTPForCloser(option);
+                                setShowPartialCloserModal(true);
+                              }}
+                              className="h-6 w-6 p-0"
+                              title="Configure partial closer rules"
+                            >
+                              <Edit2 className="h-3 w-3" />
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => removeTPOption(option)}
+                            className="h-6 w-6 p-0"
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
+
+                {/* Partial Closer Rules Summary */}
+                <Card className="bg-muted/50 border-border/50">
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4" />
+                      Partial Closer Rules Summary
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {tpOptions.filter(tp => tpOptions.length > 1 || tp === "All").map((tp) => (
+                      <div key={tp} className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">{tp}</span>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedTPForCloser(tp);
+                              setShowPartialCloserModal(true);
+                            }}
+                            className="h-7 text-xs"
+                          >
+                            Edit Rules
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {partialCloserRules[tp]?.map((rule, idx) => (
+                            <div key={idx} className="text-xs bg-background/50 rounded px-2 py-1 border border-border">
+                              {rule.tp}: {rule.closePercentage}%
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
               </div>
             )}
 
