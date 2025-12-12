@@ -29,6 +29,14 @@ import { cn } from "@/lib/utils";
 
 type TelegramStep = "phone" | "otp" | "review";
 
+interface TelegramChannel {
+  id: string;
+  name: string;
+  type: "channel" | "group";
+  isActive: boolean;
+  signalCount: number;
+}
+
 interface LicenseInfo {
   key: string;
   status: "verified" | "expired" | "invalid" | "pending";
