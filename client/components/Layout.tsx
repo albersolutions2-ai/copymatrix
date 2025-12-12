@@ -98,12 +98,15 @@ export function Layout({ children }: LayoutProps) {
                 to={item.href}
                 onClick={() => setSidebarOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-4 py-3 font-medium transition-all duration-200",
+                  "flex items-center gap-3 rounded-lg px-4 py-3 font-medium transition-all duration-200 relative",
                   active
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                    ? "bg-primary/10 text-primary border-l-2 border-primary"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
                 )}
               >
+                {active && (
+                  <div className="absolute -left-0.5 top-1/2 transform -translate-y-1/2 w-1 h-8 bg-primary rounded-r"></div>
+                )}
                 <Icon className="h-5 w-5" />
                 <span>{item.label}</span>
               </Link>
