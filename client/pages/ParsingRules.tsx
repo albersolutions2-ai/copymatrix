@@ -19,6 +19,8 @@ import {
   X,
   ChevronRight,
   ChevronLeft,
+  Sparkles,
+  Edit2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
