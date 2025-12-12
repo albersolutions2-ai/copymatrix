@@ -470,15 +470,18 @@ export default function ParsingRules() {
                   <label className="text-sm font-medium">Add New Symbol</label>
                   <div className="flex gap-2">
                     <Input
-                      placeholder="e.g., XAUUSD, EURUSD"
+                      placeholder="e.g., US30, XAUUSD (as it appears in channel)"
                       value={newSymbol}
                       onChange={(e) => setNewSymbol(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && addSymbol()}
                     />
-                    <Button onClick={addSymbol} size="sm">
+                    <Button onClick={addSymbol} size="sm" className="gradient-primary text-white">
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    You'll be asked to provide the broker version (e.g., US30 → DJI)
+                  </p>
                 </div>
 
                 <div className="space-y-2">
@@ -497,16 +500,21 @@ export default function ParsingRules() {
                             checked={symbol.enabled}
                             onCheckedChange={() => toggleSymbol(symbol.id)}
                           />
-                          <span
-                            className={cn(
-                              "font-mono font-semibold",
-                              symbol.enabled
-                                ? "text-foreground"
-                                : "text-muted-foreground line-through",
-                            )}
-                          >
-                            {symbol.text}
-                          </span>
+                          <div>
+                            <span
+                              className={cn(
+                                "font-mono font-semibold",
+                                symbol.enabled
+                                  ? "text-foreground"
+                                  : "text-muted-foreground line-through",
+                              )}
+                            >
+                              {symbol.text}
+                            </span>
+                            <span className="ml-2 text-xs text-muted-foreground">
+                              ({symbol.brokerVersion})
+                            </span>
+                          </div>
                         </div>
                         <Button
                           size="sm"
